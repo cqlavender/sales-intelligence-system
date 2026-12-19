@@ -46,7 +46,7 @@ let aiBusy=false, aiToken='';
 deepseekBtn.onclick=async()=>{
  if(aiBusy)return;
  const q=input.value.trim();if(!q){input.focus();return;}
- const endpoint=location.hostname.endsWith('github.io')?localStorage.getItem('rose-ai-endpoint')||prompt('Enter your Vercel HTTPS backend URL (ending /api/chat):'):location.origin+'/api/chat';
+ const endpoint=location.hostname.endsWith('github.io')?localStorage.getItem('rose-ai-endpoint')||prompt('Enter your Google Cloud Run HTTPS backend URL (ending /api/chat):'):location.origin+'/api/chat';
  if(!endpoint)return;
  let parsed;try{parsed=new URL(endpoint);if(parsed.protocol!=='https:'||parsed.pathname!=='/api/chat'||parsed.username||parsed.password||parsed.search||parsed.hash)throw Error();}catch{alert('Invalid HTTPS backend URL');return;}
  if(!confirm('Send your question, recent conversation and local analytics answer to DeepSeek? Do not include confidential information.'))return;
