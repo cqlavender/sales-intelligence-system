@@ -41,6 +41,7 @@ function saveRose(){try{localStorage.setItem('sia-rose-appearance',JSON.stringif
 try{let p=JSON.parse(localStorage.getItem('sia-rose-appearance')||'{}');panel.classList.toggle('dark',!!p.dark);panel.classList.toggle('rose-large',!!p.large)}catch(e){}
 themeCheck.checked=panel.classList.contains('dark');sizeCheck.checked=panel.classList.contains('rose-large');themeCheck.onchange=()=>{panel.classList.toggle('dark',themeCheck.checked);saveRose()};sizeCheck.onchange=()=>{panel.classList.toggle('rose-large',sizeCheck.checked);saveRose()};dark.addEventListener('click',()=>{themeCheck.checked=panel.classList.contains('dark');saveRose()});settings.onclick=()=>{preferences.hidden=!preferences.hidden;settings.setAttribute('aria-expanded',String(!preferences.hidden))};
 
+{
 const deepseekBtn=el('button','DeepSeek AI');deepseekBtn.type='button';toolsBar.append(deepseekBtn);
 let aiBusy=false, aiToken='', aiVerifiedAt=0;
 const aiIndicator=el('span','● AI-OFF');
@@ -55,7 +56,7 @@ function setAIState(state){
 setAIState('off');
 setInterval(()=>{if(!aiBusy&&aiVerifiedAt&&Date.now()-aiVerifiedAt>=300000)setAIState('off');},1000);
 window.addEventListener('offline',()=>setAIState('off'));
-const settings=el('button','AI Settings');settings.type='button';toolsBar.append(settings);
+const aiSettingsButton=el('button','AI Settings');aiSettingsButton.type='button';toolsBar.append(aiSettingsButton);
 const panel=document.createElement('dialog');panel.style.cssText='background:#fff5f8;color:#59404d;border:1px solid #e8b5ca;border-radius:18px;padding:20px;width:min(420px,85vw);box-shadow:0 12px 40px #59404d33';
 const heading=el('h3','Rose Intelligence · DeepSeek settings');
 const note=el('p','Enter a replacement API key. It stays in this page memory until refresh or disconnect. Browser scripts and extensions may still access it. Test sends a small paid request.');
@@ -63,7 +64,7 @@ const keyField=document.createElement('input');keyField.type='password';keyField
 const connect=el('button','Connect & test'),disconnect=el('button','Disconnect'),close=el('button','Close'),feedback=el('p','');feedback.setAttribute('role','status');
 for(const b of [connect,disconnect,close]){b.type='button';b.style.cssText='margin:8px 5px 0 0;padding:8px 12px;border:1px solid #e8b5ca;border-radius:10px;background:#fce4ec;color:#59404d;cursor:pointer';}
 panel.append(heading,note,keyField,connect,disconnect,close,feedback);document.body.append(panel);
-settings.onclick=()=>{if(!aiBusy){feedback.textContent='';panel.showModal();}};
+aiSettingsButton.onclick=()=>{if(!aiBusy){feedback.textContent='';panel.showModal();}};
 close.onclick=()=>{keyField.value='';panel.close();};panel.addEventListener('close',()=>{keyField.value='';});
 disconnect.onclick=()=>{if(!aiBusy){aiToken='';keyField.value='';setAIState('off');feedback.textContent='Disconnected.';}};
 async function directAI(messages,maxTokens){
@@ -76,12 +77,12 @@ async function directAI(messages,maxTokens){
  return answer;
  }finally{clearTimeout(timer);}
 }
-function busy(v){aiBusy=v;deepseekBtn.disabled=v;settings.disabled=v;connect.disabled=v;disconnect.disabled=v;keyField.disabled=v;}
+function busy(v){aiBusy=v;deepseekBtn.disabled=v;aiSettingsButton.disabled=v;connect.disabled=v;disconnect.disabled=v;keyField.disabled=v;}
 function errorText(e){return e.name==='AbortError'?'Request timed out.':/^DeepSeek HTTP [0-9]+$/.test(e.message)?e.message:'Connection failed: check network, browser CORS policy or API availability.';}
 connect.onclick=async()=>{if(aiBusy)return;const k=keyField.value.trim();if(!k){feedback.textContent='Enter your API key first.';return;}aiToken=k;keyField.value='';busy(true);setAIState('connecting');try{await directAI([{role:'user',content:'Reply OK only.'}],16);setAIState('on');feedback.textContent='DeepSeek connected successfully.';}catch(e){aiToken='';setAIState('off');feedback.textContent=errorText(e);}finally{busy(false);}};
 deepseekBtn.onclick=async()=>{
  if(aiBusy)return;
- if(!aiToken){settings.onclick();return;}
+ if(!aiToken){aiSettingsButton.onclick();return;}
  const q=input.value.trim();if(!q){input.focus();return;}
  if(!confirm('Send your question, recent conversation and local analytics answer to DeepSeek? Do not include confidential information.'))return;
  busy(true);setAIState('connecting');
@@ -93,4 +94,5 @@ deepseekBtn.onclick=async()=>{
  history.push(entry);saveHistory();displayEntry(entry);status.textContent='● DeepSeek AI · historical data 2020–2023';setAIState('on');
  }catch(e){setAIState('off');status.textContent=errorText(e)+' Local analytics remains available.';}finally{busy(false);}
 };
+}
 })();</script></html>
