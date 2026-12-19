@@ -40,4 +40,33 @@ const themeLabel=el('label','Dark rose theme'),themeCheck=el('input');themeCheck
 function saveRose(){try{localStorage.setItem('sia-rose-appearance',JSON.stringify({dark:panel.classList.contains('dark'),large:panel.classList.contains('rose-large')}))}catch(e){}}
 try{let p=JSON.parse(localStorage.getItem('sia-rose-appearance')||'{}');panel.classList.toggle('dark',!!p.dark);panel.classList.toggle('rose-large',!!p.large)}catch(e){}
 themeCheck.checked=panel.classList.contains('dark');sizeCheck.checked=panel.classList.contains('rose-large');themeCheck.onchange=()=>{panel.classList.toggle('dark',themeCheck.checked);saveRose()};sizeCheck.onchange=()=>{panel.classList.toggle('rose-large',sizeCheck.checked);saveRose()};dark.addEventListener('click',()=>{themeCheck.checked=panel.classList.contains('dark');saveRose()});settings.onclick=()=>{preferences.hidden=!preferences.hidden;settings.setAttribute('aria-expanded',String(!preferences.hidden))};
+
+const deepseekBtn=el('button','DeepSeek AI');deepseekBtn.type='button';toolsBar.append(deepseekBtn);
+let aiBusy=false, aiToken='';
+deepseekBtn.onclick=async()=>{
+ if(aiBusy)return;
+ const q=input.value.trim();if(!q){input.focus();return;}
+ const endpoint=location.hostname.endsWith('github.io')?localStorage.getItem('rose-ai-endpoint')||prompt('Enter your Vercel HTTPS backend URL (ending /api/chat):'):location.origin+'/api/chat';
+ if(!endpoint)return;
+ let parsed;try{parsed=new URL(endpoint);if(parsed.protocol!=='https:'||parsed.pathname!=='/api/chat'||parsed.username||parsed.password||parsed.search||parsed.hash)throw Error();}catch{alert('Invalid HTTPS backend URL');return;}
+ if(!confirm('Send your question, recent conversation and local analytics answer to DeepSeek? Do not include confidential information.'))return;
+ if(!aiToken)aiToken=prompt('Enter your private chatbot access token (not your DeepSeek API key):')||'';
+ if(!aiToken)return;
+ if(location.hostname.endsWith('github.io'))localStorage.setItem('rose-ai-endpoint',parsed.href);
+ aiBusy=true;deepseekBtn.disabled=true;
+ try{
+  const prior=history.slice(activeStart).slice(-3).flatMap(h=>[{role:'user',content:String(h.question||'').slice(0,2000)},{role:'assistant',content:String(h.answer||'').slice(0,2000)}]);
+  ask(q);const local=history.at(-1);
+  if(!local||local.question!==q)throw Error();
+  status.textContent='● DeepSeek analysing local evidence';
+  const response=await fetch(parsed.href,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+aiToken},body:JSON.stringify({question:q,evidence:String(local.answer||'').slice(0,12000),history:prior}),signal:AbortSignal.timeout(35000)});
+  if(response.status===401)aiToken='';
+  if(!response.ok)throw Error();
+  const result=await response.json();if(typeof result.answer!=='string')throw Error();
+  const entry={question:q,time:new Date().toISOString(),answer:'DeepSeek AI interpretation (verify against local analytics):\\n'+result.answer,category:'DeepSeek AI'};
+  history.push(entry);saveHistory();displayEntry(entry);
+  status.textContent='● DeepSeek AI · historical data 2020–2023';
+ }catch{status.textContent='● DeepSeek unavailable · existing local analytics remains available';}
+ finally{aiBusy=false;deepseekBtn.disabled=false;}
+};
 })();</script></html>
