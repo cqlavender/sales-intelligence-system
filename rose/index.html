@@ -1,21 +1,147 @@
-<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rose Intelligence | Sarawak sales</title><style> *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172b43;font:15px system-ui}header{background:#142b45;color:white;padding:25px 5%}main{max-width:1250px;margin:auto;padding:24px}h1,h2{margin:0 0 12px}small{color:#64748b}header small{color:#cbd5e1}.filters,.cards,.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}.panel,.tile{background:white;border:1px solid #dce5ee;border-radius:12px;padding:18px}.tile strong{display:block;font-size:26px;margin-top:8px}select,button{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:white;font:inherit}label{display:block;margin-bottom:6px}.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.bar{height:12px;background:#e2e8f0;border-radius:5px;margin:6px 0 14px}.bar i{display:block;height:100%;background:#16877e;border-radius:5px}.line{display:flex;justify-content:space-between;gap:8px}table{width:100%;border-collapse:collapse}td,th{padding:9px;text-align:left;border-bottom:1px solid #e2e8f0}button{cursor:pointer;background:#174d69;color:white} .scroll{overflow:auto}header{background:#552039;padding:24px max(5%,calc(50% - 600px))}body{background:#faf6f8;color:#322031}header small{color:#ffd8e4}.bar i,button{background:#962955}.tile strong{color:#84234b}#ask{display:flex;gap:8px}#ask button{width:auto;padding:10px 22px}input{min-width:0;flex:1;border-radius:9px;border:1px solid #c8afbd;font:inherit;padding:13px}#examples button{width:auto;background:#fff2f6;color:#702044;border:0;margin:10px 6px 0 0;font-size:14px}button:hover{filter:brightness(.94)}#reply{white-space:pre-line;line-height:1.7;background:#f7f2f5;padding:16px;border-left:4px solid #962955}.panel{margin-bottom:16px}small{line-height:1.6}h2{font-size:20px}@media(max-width:650px){main{padding:12px}.filters,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:10px}.tile strong{font-size:18px}#examples button{margin-right:0;text-align:left}}#history{margin-top:16px;border-top:1px solid #eadde4;padding-top:12px;font-size:14px}#history summary{cursor:pointer;color:#84234b;font-weight:600}#recent{max-height:215px;overflow:auto}#recent div{display:flex;border-bottom:1px solid #f4e8ee}#history button{background:white;color:#84234b;border:0;width:auto;min-width:40px}#recent button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}#recent button:last-child{font-size:19px}#history .line{align-items:center;margin-top:8px}#history small{font-size:13px}</style><header><small>BUSINESS INTELLIGENCE / 2020–2023</small><h1>Rose Intelligence</h1>Sarawak sales dashboard</header><main><section class="panel"><h2>Ask Rose</h2><form id="ask"><input id="question" required maxlength="300" placeholder="Ask about sales, profit or orders…" aria-label="Question"><button id="send" disabled>Ask</button></form><div id="examples"></div><p id="reply" aria-live="polite" hidden></p><details open id="history"><summary>Recent Searches (<span id="count">0</span>)</summary><div id="recent"></div><div class="line"><small id="saveNote"></small><button hidden id="clearRecent">Clear history</button></div></details><p><small id="status">Loading public sales records…</small></p></section><h2>Dashboard filters</h2><div class="filters" id="filters"></div><div class="cards" id="cards"></div><div class="charts" id="charts"></div><div class="panel scroll"><h2>Product sub-category performance</h2><table><thead><tr><th>Sub-category</th><th>Sales</th><th>Profit</th><th>Margin</th></tr></thead><tbody id="table"></tbody></table></div><p><small>Source: New Sales Data (Latest), Raw Data. Currency not specified. Orders are distinct Order IDs. Customer names excluded.</small></p></main><script>async function start(){const response=await fetch("../database.json");if(!response.ok)throw Error();const data=(await response.json()).rows;const fields=[[1,'Year'],[3,'Division'],[6,'Category'],[5,'Segment'],[2,'Month'],[4,'District']];const $=id=>document.getElementById(id);const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2});const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const sum=(a,i)=>a.reduce((s,r)=>s+(Number(r[i])||0),0);const months=['Jan','Feb','Mar','Apr','May','June','July','Aug','Sept','Oct','Nov','Dec'];$('filters').innerHTML=fields.map(([i,n])=>`<div><label>${n}</label><select id="f${i}"><option value="">All</option>${[...new Set(data.map(r=>r[i]))].sort((a,b)=>i===2?months.indexOf(a)-months.indexOf(b):String(a).localeCompare(String(b))).map(v=>`<option>${esc(v)}</option>`).join('')}</select></div>`).join('')+'<div><label>Actions</label><button id="reset">Reset filters</button></div>';function group(a,i){let m=new Map;for(let r of a){let k=r[i],v=m.get(k)||[0,0];v[0]+=Number(r[8])||0;v[1]+=Number(r[9])||0;m.set(k,v)}return [...m].sort((a,b)=>b[1][0]-a[1][0])}function render(){let a=data.filter(r=>fields.every(([i])=>!$('f'+i).value||String(r[i])===$('f'+i).value)),s=sum(a,8),p=sum(a,9);$('cards').innerHTML=[['Sales',fmt(s)],['Profit',fmt(p)],['Profit margin',s?(p/s*100).toFixed(2)+'%':'—'],['Unique orders',new Set(a.map(r=>r[0])).size.toLocaleString()],['Units sold',sum(a,10).toLocaleString()],['Records',a.length.toLocaleString()]].map(([k,v])=>`<div class="tile"><small>${k}</small><strong>${v}</strong></div>`).join('');$('charts').innerHTML=[[1,'Annual sales'],[2,'Monthly sales'],[3,'Sales by division'],[6,'Sales by category'],[5,'Sales by segment'],[13,'Sales by shipping mode']].map(([i,n])=>{let g=group(a,i),max=Math.max(1,...g.map(x=>x[1][0]));if(i===1)g.sort((a,b)=>a[0]-b[0]);if(i===2)g.sort((a,b)=>months.indexOf(a[0])-months.indexOf(b[0]));return `<div class="panel"><h2>${n}</h2>${g.map(([k,v])=>`<div class="line"><span>${esc(k)}</span><b>${fmt(v[0])}</b></div><div class="bar"><i style="width:${Math.max(0,v[0]/max*100)}%"></i></div>`).join('')||'No matching records'}</div>`}).join('');$('table').innerHTML=group(a,7).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${fmt(v[0])}</td><td>${fmt(v[1])}</td><td>${v[0]?(v[1]/v[0]*100).toFixed(2)+'%':'—'}</td></tr>`).join('')}fields.forEach(([i])=>$('f'+i).onchange=render);$('reset').onclick=()=>{fields.forEach(([i])=>$('f'+i).value='');render()};render();
+<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rose Intelligence | Sarawak sales</title><style> *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172b43;font:15px system-ui}header{background:#142b45;color:white;padding:25px 5%}main{max-width:1250px;margin:auto;padding:24px}h1,h2{margin:0 0 12px}small{color:#64748b}header small{color:#cbd5e1}.filters,.cards,.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}.panel,.tile{background:white;border:1px solid #dce5ee;border-radius:12px;padding:18px}.tile strong{display:block;font-size:26px;margin-top:8px}select,button{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:white;font:inherit}label{display:block;margin-bottom:6px}.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.bar{height:12px;background:#e2e8f0;border-radius:5px;margin:6px 0 14px}.bar i{display:block;height:100%;background:#16877e;border-radius:5px}.line{display:flex;justify-content:space-between;gap:8px}table{width:100%;border-collapse:collapse}td,th{padding:9px;text-align:left;border-bottom:1px solid #e2e8f0}button{cursor:pointer;background:#174d69;color:white} .scroll{overflow:auto}header{background:#552039;padding:24px max(5%,calc(50% - 600px))}body{background:#faf6f8;color:#322031}header small{color:#ffd8e4}.bar i,button{background:#962955}.tile strong{color:#84234b}#ask{display:flex;gap:8px}#ask button{width:auto;padding:10px 22px}input{min-width:0;flex:1;border-radius:9px;border:1px solid #c8afbd;font:inherit;padding:13px}#examples button{width:auto;background:#fff2f6;color:#702044;border:0;margin:10px 6px 0 0;font-size:14px}button:hover{filter:brightness(.94)}#reply{white-space:pre-line;line-height:1.7;background:#f7f2f5;padding:16px;border-left:4px solid #962955}.panel{margin-bottom:16px}small{line-height:1.6}h2{font-size:20px}@media(max-width:650px){main{padding:12px}.filters,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:10px}.tile strong{font-size:18px}#examples button{margin-right:0;text-align:left}}#history{margin-top:16px;border-top:1px solid #eadde4;padding-top:12px;font-size:14px}#history summary{cursor:pointer;color:#84234b;font-weight:600}#recent{max-height:215px;overflow:auto}#recent div{display:flex;border-bottom:1px solid #f4e8ee}#history button{background:white;color:#84234b;border:0;width:auto;min-width:40px}#recent button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}#recent button:last-child{font-size:19px}#history .line{align-items:center;margin-top:8px}#history small{font-size:13px}
+[hidden]{display:none!important}main{padding-bottom:100px}nav,.heading{display:flex;flex-wrap:wrap;align-items:center;gap:6px}nav{margin-top:18px}nav button,.heading button,#goal button,#view button{width:auto}nav button{background:transparent;border:none;font-weight:600;padding:9px}nav button[aria-current],nav button:hover{background:#86395c}.heading{margin-bottom:15px}.heading h2{margin:0;font-size:23px}
+.tile:first-child,#chat{background:#84234b;color:white}.tile:first-child *{color:white}.tile strong{font-size:clamp(16px,2vw,23px);overflow-wrap:anywhere}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+#chat{position:fixed;bottom:22px;right:20px;border:0;width:auto;padding:15px 24px;border-radius:32px;font-weight:bold;box-shadow:0 5px 20px #54203944}
+#drawer,dialog{color:inherit;border:1px solid #eadde4;border-radius:18px;box-shadow:0 12px 50px #54203933;padding:18px}
+#drawer{position:fixed;bottom:12px;right:12px;width:min(420px,calc(100% - 24px));height:min(620px,94dvh);display:flex;flex-direction:column;margin:0;z-index:5}
+#thread{overflow:auto;flex:1;margin:12px 0;overscroll-behavior:contain}
+#thread p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;background:#f7f2f5;padding:12px;border-radius:12px;margin-right:16px}
+#thread .user{background:#84234b;color:white;margin:14px 0 6px 28px}
+#past,#cancel,#closeChat{background:white;color:#84234b;border:none}#past{padding-bottom:0}#cancel,#closeChat{font-size:24px;padding:3px 10px}
+dialog{width:min(530px,94vw)}dialog::backdrop{background:#32112866}input,select{max-width:100%;color:inherit;background:white}label input,label select{display:block;width:100%;margin-top:6px}#goal input,#view input{width:140px;margin:5px}#view .stock{width:90px}td,th{white-space:nowrap}#recent button{overflow-wrap:anywhere}#history{margin:0;border:none;padding:0}#recent{max-height:60vh}
+@media(max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.heading h2{font-size:19px}nav button{font-size:14px;padding:7px 5px}nav{gap:3px}.tile strong{font-size:16px}.panel{padding:13px}input,select{font-size:16px}#drawer{height:min(590px,95dvh)}}
+
+body{background:#f8f5f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.45}
+header{background:radial-gradient(ellipse at 90% -70%,#c86983,transparent 63%),linear-gradient(115deg,#35152c,#711e46);padding-bottom:17px;color:#f1ccd9}
+header small{letter-spacing:2px;font-weight:700;font-size:11px}h1{color:white;letter-spacing:-1px;margin:4px 0;font-size:32px}
+h2{letter-spacing:-.5px}nav button[aria-current]{background:#fff0f5;color:#711e46}
+.panel,.tile{border:1px solid #ede3e9;border-radius:17px;box-shadow:0 4px 14px #4c163405}
+.tile:first-child,#chat,#record{background:linear-gradient(118deg,#78234b,#af3863)}
+.tile strong{letter-spacing:-.6px}.tile small,label{font-weight:600}small{color:#736675}
+button,select,input{border-radius:10px;border-color:#e1d5dc}button{border:none;font-weight:600}select{background:#fcfafb}
+#filters{grid-template-columns:repeat(4,minmax(0,1fr))}#filters label{font-size:13px}#filters button{background:#f7eaf0;color:#802548}
+.trend{height:128px;display:flex;gap:1%;align-items:end;background:repeating-linear-gradient(#f1eaf0 0 1px,transparent 1px 32px);margin:16px 0 6px}
+.trend i{flex:1;background:linear-gradient(#b84774,#f2b2c6);border-radius:5px 5px 0 0;max-width:90px}.trend i:hover{background:#752244}
+hr{border:0;border-top:1px solid #f0e6ec;margin:18px 0}#goal .heading{margin:0}
+#clearChat{color:#84234b;background:white;padding-bottom:0}#view label{margin:20px 0}#view input[type=range]{width:95%;accent-color:#962955}
+#view button{margin:3px;font-size:14px}button:disabled{opacity:.45}th{background:#fcf6f9}td,th{text-align:left}#view tr:hover{background:#fff8fb}
+@media(max-width:750px){#filters{grid-template-columns:repeat(2,minmax(0,1fr))}#filters select{padding:9px 4px}header{padding:18px 14px}h1{font-size:27px}#record{font-size:13px}#goal input{width:110px}.tile{padding:12px}}
+</style><header><small>BUSINESS INTELLIGENCE / SARAWAK</small><h1>Rose Intelligence</h1>Sarawak sales & performance<nav id="tabs"></nav></header>
+<main><div class="line heading"><h2 id="title">Performance overview</h2><button id="record">＋ Record sale</button></div>
+<p id="loading" role="status">Loading sales records…</p>
+<div class="filters panel" id="filters"></div>
+<div id="overview"><div class="cards" id="cards"></div><div id="goal" class="panel"></div></div>
+<div class="charts" id="charts"></div>
+<div id="products" class="panel scroll"><h2>Product sub-category performance</h2><table><thead><tr><th>Sub-category</th><th>Sales</th><th>Profit</th><th>Margin</th></tr></thead><tbody id="table"></tbody></table></div>
+<section class="panel scroll" id="view" hidden></section><section class="panel" id="questions" hidden><details open id="history"><summary>Recent Searches (<span id="count">0</span>)</summary><div id="recent"></div><div class="line"><small id="saveNote"></small><button hidden id="clearRecent">Clear history</button></div></details></section>
+<small>Source · New Sales Data (Latest), Raw Data, 2020–2023. Currency unspecified. Added sales, targets and stock stay in this browser.</small></main>
+<button id="chat" aria-expanded="false" aria-controls="drawer">Chat</button>
+<aside id="drawer" class="panel" hidden aria-label="Ask Rose"><div class="line heading"><h2>Ask Rose</h2><button id="closeChat" aria-label="Close chat">×</button></div>
+<small id="status"></small><div id="thread" role="log"><div id="examples"></div></div><form id="ask"><input id="question" required maxlength="300" placeholder="Ask about sales, profit or orders…" aria-label="Question"><button id="send" disabled>Ask</button></form><div class="line"><button id="past">Question History</button><button id="clearChat">Clear chat</button></div></aside>
+<dialog id="modal"><div class="line heading"><h2>Record sale</h2><button id="cancel" aria-label="Close">×</button></div>
+<p>One sale per order. Saved in this browser only.</p><form id="sale"><div class="filters" id="inputs"></div><button>Save sale</button></form></dialog><script>async function start(){const response=await fetch("../database.json");if(!response.ok)throw Error();const db=await response.json(),data=db.rows.slice();
+function read(k,def){try{return JSON.parse(localStorage.getItem('rose.v2.'+k))??def}catch{return def}}
+function write(k,v){try{localStorage.setItem('rose.v2.'+k,JSON.stringify(v));return true}catch{alert('Unable to save. Check browser storage.');return false}}
+const added=read('sales',[]),stock=read('stock',{}),goals=read('targets',{});
+data.push(...added);
+const fields=[[1,'Year'],[3,'Division'],[6,'Category'],[5,'Segment'],[2,'Month'],[4,'District']];const $=id=>document.getElementById(id);const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2});const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const sum=(a,i)=>a.reduce((s,r)=>s+(Number(r[i])||0),0);const months=['Jan','Feb','Mar','Apr','May','June','July','Aug','Sept','Oct','Nov','Dec']; 
+const pages=['Dashboard','Products','Sales','Inventory','Analytics','Forecast','Reports','Question History'];
+let page=0,offset=0,edit=null;
+const catalog=read('catalog',[]), names=()=>[...new Set([...data.map(r=>r[7]),...catalog.map(p=>p.name)])].sort();
+const category=n=>data.find(r=>r[7]===n)?.[6]||catalog.find(p=>p.name===n)?.category;
+const inventory=()=>names().map(n=>{
+ const [opening,min]=stock[n]||[],balance=opening==null?null:opening-sum(added.filter(r=>r[7]===n),10);
+ return [n,category(n),balance??'—',min??'—',balance==null?'Unset':balance<=min?'Low':'OK']
+});
+function openChat(){$('drawer').hidden=false;$('chat').hidden=true;$('chat').setAttribute('aria-expanded','true');$('question').focus()}
+function closeChat(){$('drawer').hidden=true;$('chat').hidden=false;$('chat').setAttribute('aria-expanded','false')}
+function go(i){page=i;offset=0;closeChat();render();window.scrollTo(0,0)}
+const scope=()=>JSON.stringify([...fields.map(([i])=>$('f'+i).value),$('quarter').value]);
+const progress=s=>goals[scope()]?fmt(100*s/goals[scope()])+'%':'Set target';
+const tableHTML=(heads,rows,actions)=>'<table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+(actions?'<th>Actions</th>':'')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+(actions?'<td>'+actions(i)+'</td>':'')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>No matching records.</p>');
+const button=(id,t)=>'<button id="'+id+'">'+t+'</button>';
+const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('');
+function refresh(){
+ const active=fields.map(([i])=>$('f'+i).value),q=$('quarter').value;
+ data.splice(0,data.length,...db.rows,...added);filters();
+ fields.forEach(([i],j)=>$('f'+i).value=active[j]);$('quarter').value=q;offset=0;render()
+}
+function saveSales(next){if(!write('sales',next))return false;added.splice(0,added.length,...next);refresh();return true}
+function update(a,s,p){
+ $('title').textContent=page?pages[page]:'Performance overview';
+ Array.from($('tabs').children).forEach((el,i)=>el.toggleAttribute('aria-current',page===i));
+ $('filters').hidden=[3,7].includes(page);$('overview').hidden=page!==0;$('charts').hidden=![0,4].includes(page);
+ $('products').hidden=page!==4;$('questions').hidden=page!==7;
+ const v=$('view');v.hidden=[0,7].includes(page);v.innerHTML='';
+ if(page===7){$('history').open=true;return}
+ const inv=inventory(),low=inv.filter(r=>r[4]==='Low');
+ const periods=[...new Set(a.map(r=>r[1]*12+months.indexOf(r[2])))].sort((x,y)=>x-y);
+ const monthly=periods.map(k=>{let rows=a.filter(r=>r[1]*12+months.indexOf(r[2])===k);return [months[k%12]+' '+Math.floor(k/12),fmt(sum(rows,8)),fmt(sum(rows,9)),sum(rows,10),sum(rows,8)]});
+ const head=['Month','Sales','Profit','Units'],report=monthly.map(r=>r.slice(0,4));
+ if(!page){
+ const best=monthly.slice().sort((x,y)=>y[4]-x[4])[0],max=Math.max(1,...monthly.map(r=>r[4]));
+ $('goal').innerHTML='<h2>Sales trend</h2>'+(best?'<small>Best month · '+best[0]+'  /  '+best[1]+'</small><div class="trend">'+monthly.map(r=>'<i title="'+r[0]+' · '+r[1]+'" style="height:'+Math.max(1,100*r[4]/max)+'%"></i>').join('')+'</div><div class="line"><small>'+monthly[0][0]+'</small><small>'+monthly.at(-1)[0]+'</small></div>':'No matching records')+
+ '<hr><div class="line heading"><form id="target">Sales target for current filters <input aria-label="Sales target" type="number" min="0" step=".01" placeholder="Amount" value="'+(goals[scope()]||'')+'">'+button('apply','Save')+'</form>'+button('review','Inventory · '+low.length+' low stock')+'</div>';
+ $('target').onsubmit=e=>{e.preventDefault();const next={...goals,[scope()]:Number(e.target.querySelector('input').value)};if(write('targets',next)){Object.assign(goals,next);render()}};
+ $('review').onclick=()=>go(3);return
+ }
+ if(page===1){
+ const list=names().filter(n=>!$('f6').value||category(n)===$('f6').value);
+ v.innerHTML='<div class="line heading"><h2>Product groups</h2>'+button('newItem','Add product')+'</div><p>Historical data is grouped by sub-category. Sales reflect current filters.</p>'+tableHTML(['Product','Category','Units','Sales','Profit','Unit price','Unit cost'],list.map(n=>{let rows=a.filter(r=>r[7]===n),item=catalog.find(x=>x.name===n);return [n,category(n),sum(rows,10),fmt(sum(rows,8)),fmt(sum(rows,9)),item?.price??'—',item?.cost??'—']}),i=>button('item'+i,'Edit')+(!data.some(r=>r[7]===list[i])?button('remove'+i,'Delete'):''));
+ $('newItem').onclick=()=>product();
+ list.forEach((n,i)=>{$('item'+i).onclick=()=>product(n);if($('remove'+i))$('remove'+i).onclick=()=>{if(confirm('Delete '+n+' and its stock settings?')){const next=catalog.filter(x=>x.name!==n);if(write('catalog',next)){catalog.splice(0,catalog.length,...next);delete stock[n];write('stock',stock);render()}}}})
+ }
+ if(page===2){
+ const rows=a.slice().reverse().slice(offset,offset+40);
+ v.innerHTML='<div class="line heading"><h2>'+a.length+' sales lines</h2><div>'+button('prev','‹')+' '+(a.length?offset+1:0)+'–'+(offset+rows.length)+' '+button('next','›')+'</div></div><small>New entries appear first. Original records are read-only.</small>'+tableHTML(['Period','Product','District','Units','Sales','Profit','Order'],rows.map(r=>[r[2]+' '+r[1],r[7],r[4],r[10],fmt(r[8]),fmt(r[9]),r[0]]),i=>added.includes(rows[i])?button('e'+i,'Edit')+button('d'+i,'Delete'):'Source');
+ $('prev').disabled=!offset;$('next').disabled=offset+40>=a.length;
+ $('prev').onclick=()=>{offset-=40;render()};$('next').onclick=()=>{offset+=40;render()};
+ rows.forEach((r,i)=>{if(added.includes(r)){$('e'+i).onclick=()=>sale(r);$('d'+i).onclick=()=>{if(confirm('Delete this sale and restore stock?'))saveSales(added.filter(x=>x!==r))}}})
+ }
+ if(page===3){
+ v.innerHTML='<h2>Stock levels · '+low.length+' low</h2><p>All products. On hand = opening units minus sales added in this browser. Historical sales are excluded.</p>'+tableHTML(['Product','Category','On hand','Reorder at','Status'],inv,i=>button('adjust'+i,'Adjust stock'));
+ inv.forEach(([n],i)=>$('adjust'+i).onclick=()=>editor(n,[['Opening units',stock[n]?.[0]??0,1],['Reorder at',stock[n]?.[1]??0,1]],x=>{const next={...stock,[n]:x.map(Number)};if(write('stock',next)){Object.assign(stock,next);render();return true}}))
+ }
+ if(page===4)v.innerHTML='<h2>Ranked by profit</h2>'+[7,3,6].map(i=>tableHTML([db.columns[i],'Sales','Profit'],group(a,i).sort((x,y)=>y[1][1]-x[1][1]).map(([n,[x,y]])=>[n,fmt(x),fmt(y)]))).join('<br>')+'<h2>Monthly performance</h2>'+tableHTML(head,report);
+ if(page===5){
+ v.innerHTML='<h2>What-if forecast</h2><p>Same period and product mix, with unchanged selling prices. Costs are estimated from sales minus profit.</p>'+['Conservative','Baseline','Growth'].map((n,i)=>button('preset'+i,n)).join(' ')+'<label>Volume change <b id="vol"></b><input id="volume" type="range" min="-20" max="50" value="0"></label><label>Unit cost change <b id="rate"></b><input id="cost" type="range" min="-25" max="50" value="0"></label><div class="cards" id="projection"></div>';
+ function paint(){let x=+$('volume').value,y=+$('cost').value,m=1+x/100,f=s*m,c=(s-p)*m*(1+y/100);$('vol').textContent=x+'%';$('rate').textContent=y+'%';$('projection').innerHTML=['Projected sales','Estimated costs','Projected profit'].map((n,i)=>'<div class="tile"><small>'+n+'</small><strong>'+fmt([f,c,f-c][i])+'</strong></div>').join('')}
+ $('volume').oninput=$('cost').oninput=paint;[[-10,5],[0,0],[15,3]].forEach(([x,y],i)=>$('preset'+i).onclick=()=>{$('volume').value=x;$('cost').value=y;paint()});paint()
+ }
+ if(page===6){
+ v.innerHTML='<h2>Download CSV</h2>'+['Monthly','Sales','Inventory · all products'].map((n,i)=>button('csv'+i,n)).join(' ')+'<p>Monthly and sales reports use the current filters.</p>'+tableHTML(head,report);
+ [[head,...report],[db.columns,...a],[['Product','Category','On hand','Reorder at','Status'],...inv]].forEach((rows,i)=>$('csv'+i).onclick=()=>{
+ const csv=rows.map(row=>row.map(x=>'"'+(typeof x==='string'&&/^\s*[=+@-]/.test(x)&&!/^-[\d,.]+$/.test(x)?"'":'')+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));link.download='Rose-'+['monthly','sales','inventory'][i]+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)})
+ }
+}
+
+function filters(){ $('filters').innerHTML=fields.map(([i,n])=>`<div><label>${n}</label><select id="f${i}"><option value="">All</option>${[...new Set(data.map(r=>r[i]))].sort((a,b)=>i===2?months.indexOf(a)-months.indexOf(b):String(a).localeCompare(String(b))).map(v=>`<option>${esc(v)}</option>`).join('')}</select></div>`).join('')+'<div><label>Actions</label><button id="reset">Reset filters</button></div>'+ '<div><label>Quarter</label><select id="quarter"><option value="">All</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></div>';bind();}function group(a,i){let m=new Map;for(let r of a){let k=r[i],v=m.get(k)||[0,0];v[0]+=Number(r[8])||0;v[1]+=Number(r[9])||0;m.set(k,v)}return [...m].sort((a,b)=>b[1][0]-a[1][0])}function render(){let a=data.filter(r=>(!$("quarter").value||$("quarter").value==="Q"+(1+Math.floor(months.indexOf(r[2])/3)))&&fields.every(([i])=>!$('f'+i).value||String(r[i])===$('f'+i).value)),s=sum(a,8),p=sum(a,9);$('cards').innerHTML=[['Sales',fmt(s)],['Profit',fmt(p)],['Profit margin',s?(p/s*100).toFixed(2)+'%':'—'],['Unique orders',new Set(a.map(r=>r[0])).size.toLocaleString()],['Units sold',sum(a,10).toLocaleString()],['Sales target achieved',progress(s)]].map(([k,v])=>`<div class="tile"><small>${k}</small><strong>${v}</strong></div>`).join('');$('charts').innerHTML=[[1,'Annual sales'],[2,'Monthly sales'],[3,'Sales by division'],[6,'Sales by category'],[5,'Sales by segment'],[13,'Sales by shipping mode']].map(([i,n])=>{let g=group(a,i),max=Math.max(1,...g.map(x=>x[1][0]));if(i===1)g.sort((a,b)=>a[0]-b[0]);if(i===2)g.sort((a,b)=>months.indexOf(a[0])-months.indexOf(b[0]));return `<div class="panel"><h2>${n}</h2>${g.map(([k,v])=>`<div class="line"><span>${esc(k)}</span><b>${fmt(v[0])}</b></div><div class="bar"><i style="width:${Math.max(0,v[0]/max*100)}%"></i></div>`).join('')||'No matching records'}</div>`}).join('');$('table').innerHTML=group(a,7).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${fmt(v[0])}</td><td>${fmt(v[1])}</td><td>${v[0]?(v[1]/v[0]*100).toFixed(2)+'%':'—'}</td></tr>`).join('');update(a,s,p)}function bind(){ $('quarter').onchange=render;fields.forEach(([i])=>$('f'+i).onchange=render);$('reset').onclick=()=>{$('quarter').value='';fields.forEach(([i])=>$('f'+i).value='');render()}}
 const unique=(rows,i)=>[...new Set(rows.map(r=>r[i]))];
 const metrics=a=>[sum(a,8),sum(a,9),unique(a,0).length,sum(a,10),sum(a,8)?100*sum(a,9)/sum(a,8):0];
 const labels=['sales','profit','distinct orders','units','profit margin'];
 function ask(input){
+ if(/low stock|inventory/i.test(input)){
+ const rows=inventory(),low=rows.filter(r=>r[4]==='Low');
+ return (low.length?low.map(r=>r[0]+' · '+r[2]+' on hand').join('\n'):'No low stock alerts.')+' Unset products: '+rows.filter(r=>r[4]==='Unset').length+'. Adjust opening quantities under Inventory.'}
+ if(/export|report/i.test(input))return 'Open Reports, choose filters and select Monthly, Sales or Inventory to download a CSV.';
+ if(/forecast/i.test(input))return 'Open Forecast to simulate volume and unit cost changes.';
+ if(/record sale/i.test(input))return 'Select + Record sale. Choose your product, location and units, then enter unit price and cost.';
+ if(/quantity by city|units by district/i.test(input))return group(data,4).map(([k])=>[k,sum(data.filter(r=>r[4]===k),10)]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' · '+v+' units').join('\n');
+
  const q=input.toLowerCase().replace(/’/g,"'"),years=unique(q.match(/\b20\d\d\b/g)?.map(y=>[Number(y)])||[],0).sort(),qs=q.match(/\bq[1-4]\b/g)||[];
- const help='Try asking about sales, profit, margin, orders or units. Include a year from 2020 to 2023, a division, or a product group.';
- if(years.some(y=>y<2020||y>2023)||years.length>2||qs.length>1||/forecast|predict|customer|price|discount|shipping cost|average|median/.test(q))return help;
+ const help='Try asking about sales, profit, margin, orders or units. Include a year from the available data, a division, or a product group.';
+ if(years.some(y=>!data.some(r=>r[1]===y))||years.length>2||qs.length>1||/forecast|predict|customer|price|discount|shipping cost|average|median/.test(q))return help;
  let a=data,tags=[],used=new Set;
  if(qs.length){let quarter=+qs[0][1];tags.push('Q'+quarter);a=a.filter(r=>Math.floor(months.indexOf(r[2])/3)+1===quarter)}
  for(let i of [7,3,4,5,6,13,2]){
- let keys=unique(data,i).filter(k=>new RegExp('\\b'+String(k).toLowerCase().replace('&','(&|and)')+'\\b').test(q));
+ let keys=unique(data,i).filter(k=>new RegExp('\\b'+String(k).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace('&','(&|and)')+'\\b').test(q));
  if(keys.length){if(i===6&&used.has(7))continue;tags.push(keys.join(' + '));used.add(i);a=a.filter(r=>keys.includes(r[i]))}}
  const compare=years.length===2||years.length===1&&/drop|declin|decreas|fell|fall|chang|increas|grew|growth|yoy|previous year|lower|higher/.test(q);
  if(compare&&years.length===1)years.unshift(years[0]-1);
  const yr=y=>a.filter(r=>+r[1]===y),b=years.length?yr(years.at(-1)):a;
  if(!b.length)return 'No matching records. Try a different year or product group.';
- const scope=[...tags,years.join(' → ')||'2020–2023'].join(' · '),m=metrics(b);
+ const scope=[...tags,years.join(' → ')||'All years'].join(' · '),m=metrics(b);
  const stat=(x,i)=>i===2||i===3?x.toLocaleString('en-US'):fmt(x)+(i===4?'%':'');
  const measure=/margin/.test(q)?4:/profit|los[est]|loss|money/.test(q)?1:/order/.test(q)?2:/unit|quantity/.test(q)?3:0;
  const line=v=>v.map((x,i)=>stat(x,i)+' '+labels[i]).join('  ·  ');
@@ -40,7 +166,7 @@ function ask(input){
  if(/lose|loss|why/.test(q)&&used.has(7)){let losses=b.filter(r=>r[9]<0);out+='\n'+losses.length+' of '+b.length+' order lines lost money. '+b.filter(r=>r[13]==='Delivery Truck').length+' shipped by Delivery Truck. The public data has no freight costs, so it cannot establish the cause.'}
  return out
 }
-const examples=['Why did Kapit’s profit drop in 2023?','Which division made the most profit in 2023?','How many orders were there in Q4 2022?','Why do Tables lose money?'];
+const examples=['Sales summary','Units by district','Low stock','Export a report','Why did Kapit’s profit drop in 2023?','Which division made the most profit in 2023?','How many orders were there in Q4 2022?','Why do Tables lose money?'];
 const key='rose.sales.recent.v1';
 let recent=[],temporary=false;
 try{
@@ -78,13 +204,51 @@ renderRecent();
 function answer(q){
  q=q.trim();
  if(!q)return;
- $('question').value=q;
- $('reply').textContent=ask(q);
- $('reply').hidden=false;
+ openChat();
+ for(const [kind,msg] of [['user',q],['rose',ask(q)]]){
+ const bubble=document.createElement('p');bubble.className=kind;bubble.textContent=msg;$('thread').append(bubble)}
+ $('thread').scrollTop=$('thread').scrollHeight;$('question').value='';
  saveRecent([q,...recent.filter(item=>item.toLowerCase()!==q.toLowerCase())]);
 }
 for(let q of examples){let btn=document.createElement('button');btn.textContent=q;btn.onclick=()=>answer(q);$('examples').append(btn)}
 $('ask').onsubmit=e=>{e.preventDefault();answer($('question').value)};
 
-$('send').disabled=false;$('status').textContent='Browser-based sales chatbot · '+data.length.toLocaleString('en-US')+' public records. Include filters in your question. The filters below apply to charts only.'}
-start().catch(()=>document.getElementById('status').textContent='Could not load sales data. Refresh to try again.')</script></html>
+function editor(title,defs,save){
+ $('modal').querySelector('h2').textContent=title;$('modal').querySelector('p').textContent='Saved in this browser only.';
+ $('inputs').innerHTML=defs.map(([name,value,type])=>'<label>'+esc(name)+(Array.isArray(type)?'<select required>'+opts(type)+'</select>':'<input required '+(type?'type="number" min="0" max="999999999" step="'+type+'"':'maxlength="64"')+'>')+'</label>').join('');
+ const controls=[...$('inputs').querySelectorAll('input,select')];
+ controls.forEach((el,i)=>{if(defs[i][1]!=null)el.value=defs[i][1]});
+ $('sale').querySelector('button').textContent='Save';
+ $('sale').onsubmit=e=>{e.preventDefault();if(save(controls.map(el=>String(el.value).trim())))$('modal').close()};
+ $('modal').showModal();return controls
+}
+function product(n){
+ const old=catalog.find(x=>x.name===n);
+ editor(n||'Add product',[...(n?[]:[['Product name',''],['Category',null,unique(db.rows,6)]]),['Unit price',old?.price,'.01'],['Unit cost',old?.cost,'.01']],x=>{
+ const name=n||x[0];if(!name||(!n&&names().some(k=>k.toLowerCase()===name.toLowerCase()))||name in Object.prototype){alert('Choose a unique product name.');return}
+ const next=[...catalog.filter(p=>p.name!==name),{name,category:n?category(n):x[1],price:+x.at(-2),cost:+x.at(-1)}];
+ if(write('catalog',next)){catalog.splice(0,catalog.length,...next);render();return true}
+ })
+}
+function sale(r){
+ const now=new Date(),controls=editor(r?'Edit sale':'Record sale',[
+ ['Year',r?.[1]??now.getFullYear(),Array.from({length:now.getFullYear()-2018},(_,i)=>2020+i)],['Month',r?.[2]??months[now.getMonth()],months],
+ ['Product',r?.[7],names()],['District',r?.[4],unique(db.rows,4).sort()],['Segment',r?.[5],unique(db.rows,5)],['Ship mode',r?.[13],unique(db.rows,13)],['Units',r?.[10]??1,1],['Unit price',r?r[8]/r[10]:null,'any'],['Unit cost',r?(r[8]-r[9])/r[10]:null,'any']],([y,m,n,d,seg,ship,u,price,cost])=>{
+ if(+u<1)return;
+ const row=[r?.[0]??'R'+Date.now(),+y,m,db.rows.find(x=>x[4]===d)[3],d,seg,category(n),n,Math.round(price*u*100)/100,Math.round((price-cost)*u*100)/100,+u,'','',ship];
+ if(saveSales(r?added.map(a=>a===r?row:a):[...added,row])){$('reset').click();go(2);return true}
+ });
+ controls[6].min=1;controls[2].onchange=()=>{let p=catalog.find(p=>p.name===controls[2].value);controls[7].value=p?.price??'';controls[8].value=p?.cost??''};if(!r)controls[2].onchange()
+}
+$('record').onclick=()=>sale();$('cancel').onclick=()=>$('modal').close();
+$('tabs').innerHTML=pages.map((n,i)=>button('nav'+i,n)).join('');
+pages.forEach((_,i)=>$('nav'+i).onclick=()=>go(i));
+$('chat').onclick=openChat;$('closeChat').onclick=closeChat;$('past').onclick=()=>go(7);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('drawer').hidden)closeChat()});
+$('clearChat').onclick=()=>{$('thread').querySelectorAll('p').forEach(el=>el.remove())};
+filters();render();
+
+
+$('send').disabled=false;$('status').textContent='All records · Include filters in each question. Dashboard filters do not apply.';
+$('loading').textContent='';$('loading').hidden=true}
+start().catch(e=>{console.error(e);document.getElementById('loading').textContent='Could not load sales data. Refresh to try again.'})</script></html>
