@@ -26,6 +26,40 @@ hr{border:0;border-top:1px solid #f0e6ec;margin:18px 0}#goal .heading{margin:0}
 #clearChat{color:#84234b;background:white;padding-bottom:0}#view label{margin:20px 0}#view input[type=range]{width:95%;accent-color:#962955}
 #view button{margin:3px;font-size:14px}button:disabled{opacity:.45}th{background:#fcf6f9}td,th{text-align:left}#view tr:hover{background:#fff8fb}
 @media(max-width:750px){#filters{grid-template-columns:repeat(2,minmax(0,1fr))}#filters select{padding:9px 4px}header{padding:18px 14px}h1{font-size:27px}#record{font-size:13px}#goal input{width:110px}.tile{padding:12px}}
+
+:root{--ink:#342e50;--muted:#58536e;--purple:#e6dcff;--lemon:#fff3bf;--pink:#ffdeec;--sky:#d9efff;--edge:#e6e2f2}
+body{background:#faf9ff;color:var(--ink)}
+header{background:radial-gradient(ellipse at 87% 0%,#fff5c8,transparent 38%),linear-gradient(110deg,#e2d8ff 8%,#ffe3f0 54%,#d8efff);color:var(--muted)}
+header small,small,.tile small,.tile:first-child small{color:var(--muted)}
+h1,nav button,.tile strong,.tile:first-child strong,.tile:first-child{color:var(--ink)}
+nav button:hover,nav button[aria-current]{background:#fff;color:#514185;box-shadow:0 3px 12px #655a9814}
+.panel,.tile,#drawer,dialog{border-color:var(--edge);box-shadow:0 4px 18px #564b9009}
+.tile:nth-child(4n+1){background:var(--purple)}
+.tile:nth-child(4n+2){background:var(--lemon)}
+.tile:nth-child(4n+3){background:var(--pink)}
+.tile:nth-child(4n+4){background:var(--sky)}
+.tile{border-color:transparent}
+button,#filters button{background:var(--purple);color:#403364}
+#record{background:var(--pink);color:#6a345b}
+#chat{background:linear-gradient(120deg,#cebcff,#ffd8ed);color:#372a5c;box-shadow:0 5px 20px #483e852b;border:1px solid #fff}
+#drawer,dialog{box-shadow:0 12px 50px #43377729}
+#drawer{background:#fff}
+#thread p,#examples button:nth-child(4n+1),th{background:#f1edff;color:var(--ink)}
+#thread .user,#examples button:nth-child(4n+2){background:var(--sky);color:var(--ink)}
+#examples button:nth-child(4n+3){background:var(--lemon);color:var(--ink)}
+#examples button:nth-child(4n){background:var(--pink);color:var(--ink)}
+#history summary,#history button,#past,#cancel,#closeChat,#clearChat{color:#58488b}
+input,select{background:#fdfcff;border-color:#d9d4ea}
+#view input[type=range]{accent-color:#806ac4}
+:focus-visible{outline:3px solid #7561b6;outline-offset:2px}
+#view tr:hover{background:#f3f9ff}
+hr,#recent div{border-color:var(--edge)}
+.trend{background:repeating-linear-gradient(#edeaf7 0 1px,transparent 1px 32px)}
+.trend i,.bar i{background:linear-gradient(#ae99eb,#dfd4ff)}
+.charts>div:nth-child(4n+2) i{background:#8dc9ef}
+.charts>div:nth-child(4n+3) i{background:#efaac8}
+.charts>div:nth-child(4n) i{background:#f2d670}
+.bar{background:#f2f1f8}.trend i:hover{background:#816bc5}
 </style><header><small>BUSINESS INTELLIGENCE / SARAWAK</small><h1>Rose Intelligence</h1>Sarawak sales & performance<nav id="tabs"></nav></header>
 <main><div class="line heading"><h2 id="title">Performance overview</h2><button id="record">＋ Record sale</button></div>
 <p id="loading" role="status">Loading sales records…</p>
